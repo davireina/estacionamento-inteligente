@@ -1,0 +1,12 @@
+[project]
+name = "parking-backend"
+version = "0.1.0"
+description = "Smart parking backend (MQTT ingest + HTTP API)"
+requires-python = ">=3.11"
+dependencies = [
+  "fastapi>=0.110",
+  "uvicorn[standard]>=0.29",
+  "aiomqtt>=2.0",
+  "aiosqlite>=0.20",
+  "pydantic>=2.6",
+]

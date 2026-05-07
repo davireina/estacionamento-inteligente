@@ -1,0 +1,255 @@
+<!DOCTYPE html>
+<html lang="pt-BR" class="dark">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Smart Parking — Campus</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+      tailwind.config = {
+        darkMode: "class",
+        theme: {
+          extend: {
+            colors: {
+              brand: {
+                50:  "#eef9ff",
+                100: "#d9f0ff",
+                500: "#0ea5e9",
+                600: "#0284c7",
+                700: "#0369a1",
+              },
+            },
+            keyframes: {
+              pulseSoft: {
+                "0%, 100%": { opacity: "1" },
+                "50%": { opacity: "0.6" },
+              },
+              flash: {
+                "0%": { transform: "scale(1)" },
+                "50%": { transform: "scale(1.08)" },
+                "100%": { transform: "scale(1)" },
+              },
+            },
+            animation: {
+              "pulse-soft": "pulseSoft 1.6s ease-in-out infinite",
+              flash: "flash 240ms ease-out",
+            },
+          },
+        },
+      };
+    </script>
+    <link rel="stylesheet" href="/static/styles.css" />
+  </head>
+  <body
+    class="min-h-screen bg-gradient-to-br from-slate-950 via-slate-900 to-slate-950 text-slate-100 antialiased"
+  >
+    <header
+      class="border-b border-white/5 backdrop-blur sticky top-0 z-30 bg-slate-950/70"
+    >
+      <div
+        class="max-w-7xl mx-auto px-6 py-4 flex items-center justify-between"
+      >
+        <div class="flex items-center gap-3">
+          <div
+            class="w-10 h-10 rounded-xl bg-gradient-to-br from-brand-500 to-brand-700 grid place-items-center shadow-lg shadow-brand-500/20"
+          >
+            <svg
+              xmlns="http://www.w3.org/2000/svg"
+              fill="none"
+              viewBox="0 0 24 24"
+              stroke-width="2"
+              stroke="currentColor"
+              class="w-6 h-6 text-white"
+            >
+              <path
+                stroke-linecap="round"
+                stroke-linejoin="round"
+                d="M8.25 18.75v-9a3 3 0 013-3h2.25a3 3 0 013 3 3 3 0 01-3 3H11.25"
+              />
+            </svg>
+          </div>
+          <div>
+            <h1 class="text-lg font-semibold tracking-tight">
+              Smart Parking · Campus
+            </h1>
+            <p class="text-xs text-slate-400" id="last-update">
+              aguardando dados…
+            </p>
+          </div>
+        </div>
+        <div class="flex items-center gap-3">
+          <span
+            id="conn-badge"
+            class="text-xs px-2.5 py-1 rounded-full bg-slate-800 text-slate-300 border border-slate-700"
+            >conectando…</span
+          >
+          <a
+            href="/docs"
+            target="_blank"
+            class="text-xs px-3 py-1.5 rounded-md bg-slate-800 hover:bg-slate-700 border border-slate-700 transition"
+            >API docs</a
+          >
+        </div>
+      </div>
+    </header>
+
+    <main class="max-w-7xl mx-auto px-6 py-8 space-y-8">
+      <!-- Cards de setor -->
+      <section
+        id="sectors"
+        class="grid grid-cols-1 md:grid-cols-3 gap-6"
+      ></section>
+
+      <!-- Painel inferior -->
+      <section class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+        <!-- Incidentes -->
+        <div
+          class="lg:col-span-2 rounded-2xl bg-slate-900/60 border border-white/5 p-5 shadow-xl"
+        >
+          <div class="flex items-center justify-between mb-4">
+            <h2 class="text-sm font-semibold uppercase tracking-wider text-slate-300">
+              Incidentes
+            </h2>
+            <div class="flex items-center gap-2">
+              <select
+                id="incident-filter"
+                class="text-xs bg-slate-800 border border-slate-700 rounded-md px-2 py-1"
+              >
+                <option value="open">Abertos</option>
+                <option value="all">Todos</option>
+                <option value="closed">Fechados</option>
+              </select>
+              <span
+                id="incident-count"
+                class="text-xs text-slate-400"
+              ></span>
+            </div>
+          </div>
+          <div id="incidents" class="space-y-2 max-h-[420px] overflow-y-auto pr-1">
+            <p class="text-slate-500 text-sm">nenhum incidente</p>
+          </div>
+        </div>
+
+        <!-- Recomendação + injeção de falhas -->
+        <div class="space-y-6">
+          <div
+            class="rounded-2xl bg-slate-900/60 border border-white/5 p-5 shadow-xl"
+          >
+            <h2
+              class="text-sm font-semibold uppercase tracking-wider text-slate-300 mb-3"
+            >
+              Recomendações
+            </h2>
+            <div id="recommendations" class="space-y-2">
+              <p class="text-slate-500 text-sm">
+                nenhum setor lotado no momento
+              </p>
+            </div>
+          </div>
+
+          <div
+            class="rounded-2xl bg-slate-900/60 border border-white/5 p-5 shadow-xl"
+          >
+            <h2
+              class="text-sm font-semibold uppercase tracking-wider text-slate-300 mb-3"
+            >
+              Injeção de falhas
+            </h2>
+            <form id="fault-form" class="space-y-3 text-sm">
+              <div>
+                <label class="block text-xs text-slate-400 mb-1"
+                  >Alvo</label
+                >
+                <div class="flex gap-2">
+                  <select
+                    id="fault-target-kind"
+                    class="bg-slate-800 border border-slate-700 rounded-md px-2 py-1.5 w-28"
+                  >
+                    <option value="spot">Vaga</option>
+                    <option value="sector">Setor</option>
+                  </select>
+                  <select
+                    id="fault-target-id"
+                    class="bg-slate-800 border border-slate-700 rounded-md px-2 py-1.5 flex-1"
+                  ></select>
+                </div>
+              </div>
+              <div>
+                <label class="block text-xs text-slate-400 mb-1">Tipo</label>
+                <select
+                  id="fault-type"
+                  class="bg-slate-800 border border-slate-700 rounded-md px-2 py-1.5 w-full"
+                >
+                  <option value="stuck_occupied">stuck_occupied</option>
+                  <option value="stuck_free">stuck_free</option>
+                  <option value="flapping">flapping</option>
+                </select>
+              </div>
+              <div>
+                <label class="block text-xs text-slate-400 mb-1"
+                  >Duração (s, opcional)</label
+                >
+                <input
+                  type="number"
+                  id="fault-duration"
+                  min="1"
+                  placeholder="indefinido"
+                  class="bg-slate-800 border border-slate-700 rounded-md px-2 py-1.5 w-full"
+                />
+              </div>
+              <div class="flex gap-2">
+                <button
+                  type="submit"
+                  class="flex-1 bg-brand-600 hover:bg-brand-500 transition rounded-md py-1.5 font-medium"
+                >
+                  Injetar
+                </button>
+                <button
+                  type="button"
+                  id="fault-clear"
+                  class="px-3 bg-slate-800 hover:bg-slate-700 border border-slate-700 rounded-md"
+                  title="Limpar falha da vaga selecionada"
+                >
+                  Limpar
+                </button>
+              </div>
+              <p id="fault-msg" class="text-xs text-slate-400 min-h-[1em]"></p>
+            </form>
+          </div>
+        </div>
+      </section>
+
+      <!-- Tabela de turnover -->
+      <section
+        class="rounded-2xl bg-slate-900/60 border border-white/5 p-5 shadow-xl"
+      >
+        <div class="flex items-center justify-between mb-4">
+          <h2
+            class="text-sm font-semibold uppercase tracking-wider text-slate-300"
+          >
+            Rotatividade (turnover) — desde o início
+          </h2>
+          <button
+            id="refresh-turnover"
+            class="text-xs px-3 py-1 bg-slate-800 hover:bg-slate-700 border border-slate-700 rounded-md"
+          >
+            Atualizar
+          </button>
+        </div>
+        <div id="turnover" class="grid grid-cols-3 gap-4 text-center"></div>
+      </section>
+
+      <footer class="text-center text-xs text-slate-500 py-6">
+        MQTT + HTTP · FastAPI + SQLite · simulador Node.js · sem IA (futuro)
+      </footer>
+    </main>
+
+    <!-- Toast container -->
+    <div
+      id="toasts"
+      class="fixed bottom-4 right-4 space-y-2 z-50 pointer-events-none"
+    ></div>
+
+    <script src="/static/app.js"></script>
+  </body>
+</html>
